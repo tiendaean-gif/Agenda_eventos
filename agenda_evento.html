@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda de Eventos — Universidad EAN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0; --surface: #FFFFFF; --border: #E2DDD6;
+    --text-primary: #1A1814; --text-secondary: #6B6660; --text-muted: #A09B95;
+    --accent: #1A3A2A; --accent-light: #E8F0EB; --accent-text: #1A3A2A;
+    --external: #2D1A00; --external-bg: #FFF3E0;
+    --radius: 12px; --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+
+  header { background: var(--accent); padding: 0 2rem; position: sticky; top: 0; z-index: 50; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .header-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { font-family: 'DM Serif Display', serif; font-size: 18px; color: #fff; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 0.5px; text-transform: uppercase; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .page-header { margin-bottom: 1.5rem; }
+  .page-header h1 { font-family: 'DM Serif Display', serif; font-size: 32px; font-weight: 400; letter-spacing: -0.5px; line-height: 1.2; }
+  .page-header p { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+
+  .filters-bar { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+  .search-wrap { flex: 1; min-width: 220px; position: relative; }
+  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+  .search-input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; }
+  .search-input:focus { border-color: var(--accent); }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 13px; font-weight: 500; cursor: pointer; background: var(--surface); color: var(--text-secondary); }
+  .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .loading-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .event-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); transition: transform 0.15s; }
+  .event-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; letter-spacing: 0.3px; text-transform: uppercase; flex-shrink: 0; }
+  .badge-interno { background: var(--accent-light); color: var(--accent-text); }
+  .badge-externo { background: var(--external-bg); color: var(--external); }
+  .card-title { font-family: 'DM Serif Display', serif; font-size: 17px; font-weight: 400; line-height: 1.35; }
+  .card-meta { display: flex; flex-direction: column; gap: 6px; }
+  .meta-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+  .meta-row svg { flex-shrink: 0; color: var(--text-muted); }
+  .card-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-footer { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+  .btn-detail { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; color: var(--text-secondary); }
+  .btn-detail:hover { background: var(--bg); }
+  .btn-asistir { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--accent); font-size: 13px; font-weight: 500; cursor: pointer; background: var(--accent); color: #fff; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .btn-asistir:hover { opacity: 0.85; }
+  .no-link-note { font-size: 12px; color: var(--text-muted); align-self: center; padding-left: 4px; }
+
+  .empty { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(10,8,6,0.5); z-index: 200; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(2px); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.75rem; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .modal-header h2 { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; line-height: 1.3; }
+  .btn-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: transparent; cursor: pointer; font-size: 18px; color: var(--text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .btn-close:hover { background: var(--bg); color: var(--text-primary); }
+  .modal-meta { display: flex; flex-direction: column; gap: 8px; }
+  .modal-meta .meta-row { font-size: 14px; }
+  .modal-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.7; padding: 14px; background: var(--bg); border-radius: var(--radius-sm); border: 1px solid var(--border); }
+  .modal-link { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px; border-radius: var(--radius-sm); background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; }
+  .modal-link:hover { opacity: 0.85; }
+
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 3rem; }
+
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+    .events-grid { grid-template-columns: 1fr; }
+    .logo-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">📅</div>
+      <div>
+        <div class="logo-text">Agenda EAN</div>
+        <div class="logo-sub">Eventos universitarios</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="page-header">
+    <h1>Próximos eventos</h1>
+    <p>Consulta la agenda de actividades académicas, culturales y de extensión de la Universidad EAN.</p>
+  </div>
+
+  <div class="filters-bar">
+    <div class="search-wrap">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input class="search-input" type="text" id="search-input" placeholder="Buscar por nombre, lugar o descripción..." oninput="renderPublico()">
+    </div>
+    <div class="filter-pills">
+      <button class="pill active" data-filter="todos" onclick="setFilter(this)">Todos</button>
+      <button class="pill" data-filter="Interno" onclick="setFilter(this)">Internos</button>
+      <button class="pill" data-filter="Externo" onclick="setFilter(this)">Externos</button>
+    </div>
+  </div>
+
+  <div id="loading-state" class="loading-state">
+    <div class="spinner"></div>
+    <p>Cargando eventos…</p>
+  </div>
+
+  <div class="events-grid" id="events-grid"></div>
+</main>
+
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="d-nombre"></h2>
+      <button class="btn-close" onclick="closeDetalle()">×</button>
+    </div>
+    <span id="d-badge" class="badge"></span>
+    <div class="modal-meta">
+      <div class="meta-row">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span id="d-fecha"></span>
+      </div>
+      <div class="meta-row">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span id="d-hora"></span>
+      </div>
+      <div class="meta-row">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="d-lugar"></span>
+      </div>
+    </div>
+    <div class="modal-desc" id="d-desc"></div>
+    <a class="modal-link" id="d-link" href="#" target="_blank" style="display:none">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      Inscribirse / ver link de asistencia
+    </a>
+  </div>
+</div>
+
+<footer>
+  Agenda de eventos — Universidad EAN &nbsp;·&nbsp; Dirección de Eventos y Proyectos Culturales
+</footer>
+
+<script>
+// ============================================================
+// PEGA AQUÍ LA URL DE TU GOOGLE SHEET PUBLICADO COMO CSV
+// Debe terminar en: output=csv
+// ============================================================
+const SHEET_URL = ''; // Ej: 'https://docs.google.com/spreadsheets/d/.../pub?output=csv'
+
+let eventos = [];
+let filtroActivo = 'todos';
+
+function init() {
+  if (!SHEET_URL) {
+    document.getElementById('loading-state').innerHTML = `
+      <div class="empty-icon">⚠️</div>
+      <p>La agenda aún no está conectada a la fuente de datos.<br>Contacta a la Dirección de Eventos.</p>`;
+    return;
+  }
+  cargarDesdeSheet(SHEET_URL);
+}
+
+function cargarDesdeSheet(url) {
+  const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(url);
+  fetch(proxyUrl)
+    .then(r => { if (!r.ok) throw new Error('No se pudo acceder'); return r.text(); })
+    .then(csv => {
+      eventos = parsearSheetCSV(csv);
+      document.getElementById('loading-state').style.display = 'none';
+      renderPublico();
+    })
+    .catch(() => {
+      document.getElementById('loading-state').innerHTML = `
+        <div class="empty-icon">⚠️</div>
+        <p>No se pudieron cargar los eventos en este momento.<br>Intenta de nuevo más tarde.</p>`;
+    });
+}
+
+function parsearSheetCSV(csv) {
+  const lineas = csv.trim().split('\n').map(l => l.trim()).filter(Boolean);
+  if (lineas.length < 2) return [];
+  return lineas.slice(1).map((linea, i) => {
+    const cols = parsearLineaCSV(linea);
+    if (!cols[0]) return null;
+    return { id: i+1, nombre: cols[0]||'', tipo: cols[1]||'Interno', fecha: cols[2]||'', hora: cols[3]||'08:00', lugar: cols[4]||'Por confirmar', desc: cols[5]||'', link: cols[6]||'' };
+  }).filter(Boolean);
+}
+
+function parsearLineaCSV(linea) {
+  const cols = []; let dentro = false, campo = '';
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (c === '"') { if (dentro && linea[i+1]==='"') { campo+='"'; i++; } else dentro=!dentro; }
+    else if (c === ',' && !dentro) { cols.push(campo.trim()); campo=''; }
+    else campo += c;
+  }
+  cols.push(campo.trim());
+  return cols;
+}
+
+function fmtFecha(f) {
+  if (!f) return '';
+  const [y,m,d] = f.split('-');
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${parseInt(d)} de ${meses[parseInt(m)-1]} de ${y}`;
+}
+function fmtHora(h) {
+  if (!h) return '';
+  const [hh,mm] = h.split(':');
+  const hr = parseInt(hh);
+  return `${hr>12?hr-12:(hr===0?12:hr)}:${mm} ${hr>=12?'p.m.':'a.m.'}`;
+}
+
+function setFilter(btn) {
+  document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filtroActivo = btn.dataset.filter;
+  renderPublico();
+}
+
+function renderPublico() {
+  const q = (document.getElementById('search-input').value||'').toLowerCase().trim();
+  const grid = document.getElementById('events-grid');
+  let lista = eventos.filter(e => {
+    const matchTipo = filtroActivo === 'todos' || e.tipo === filtroActivo;
+    const matchQ = !q || (e.nombre||'').toLowerCase().includes(q) || (e.lugar||'').toLowerCase().includes(q) || (e.desc||'').toLowerCase().includes(q);
+    return matchTipo && matchQ;
+  }).sort((a,b) => (a.fecha||'').localeCompare(b.fecha||''));
+
+  if (!lista.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>${eventos.length===0?'Aún no hay eventos publicados.':'No hay eventos que coincidan.'}</p></div>`;
+    return;
+  }
+  grid.innerHTML = lista.map(e => `
+    <div class="event-card">
+      <div class="card-top">
+        <span class="card-title">${e.nombre}</span>
+        <span class="badge badge-${(e.tipo||'interno').toLowerCase()}">${e.tipo}</span>
+      </div>
+      <div class="card-meta">
+        <div class="meta-row"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${fmtFecha(e.fecha)}</div>
+        <div class="meta-row"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${fmtHora(e.hora)}</div>
+        <div class="meta-row"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${e.lugar}</div>
+      </div>
+      ${e.desc ? `<div class="card-desc">${e.desc}</div>` : ''}
+      <div class="card-footer">
+        <button class="btn-detail" onclick="openDetalle(${e.id})">Ver detalles</button>
+        ${e.link ? `<a href="${e.link}" target="_blank" class="btn-asistir"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Agendar asistencia</a>` : `<span class="no-link-note">Sin inscripción requerida</span>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function openDetalle(id) {
+  const e = eventos.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('d-nombre').textContent = e.nombre;
+  const badge = document.getElementById('d-badge');
+  badge.textContent = e.tipo;
+  badge.className = `badge badge-${(e.tipo||'interno').toLowerCase()}`;
+  document.getElementById('d-fecha').textContent = fmtFecha(e.fecha);
+  document.getElementById('d-hora').textContent = fmtHora(e.hora);
+  document.getElementById('d-lugar').textContent = e.lugar;
+  document.getElementById('d-desc').textContent = e.desc || 'Sin descripción disponible.';
+  const lnk = document.getElementById('d-link');
+  if (e.link) { lnk.href = e.link; lnk.style.display='flex'; } else { lnk.style.display='none'; }
+  document.getElementById('modal-detalle').classList.add('open');
+}
+function closeDetalle() { document.getElementById('modal-detalle').classList.remove('open'); }
+
+document.getElementById('modal-detalle').addEventListener('click', function(e) { if (e.target===this) closeDetalle(); });
+
+init();
+</script>
+</body>
+</html>
